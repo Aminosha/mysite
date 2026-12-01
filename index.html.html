@@ -1,0 +1,485 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Место заранее</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column, a four-step flow; the parking-bay map is the visual centre. */
+:root{
+  --bg:#F1F3F1;--surface:#FFFFFF;--ink:#14202B;--muted:#5B6773;--line:#D3D9D6;
+  --accent:#1D5FC1;--accent-ink:#FFFFFF;
+  --free:#DDEFE3;--free-line:#2F8F5B;--taken:#DDE1E0;
+  --sel:#F2B01E;--sel-ink:#2A1D00;--danger:#B3261E;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F161C;--surface:#17212A;--ink:#E8EDF0;--muted:#9AA7B1;--line:#2B3944;
+  --accent:#6AA2F5;--accent-ink:#0B1A2E;
+  --free:#17352A;--free-line:#4FBF86;--taken:#26313A;
+  --sel:#F2B01E;--sel-ink:#2A1D00;--danger:#F28B82;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F161C;--surface:#17212A;--ink:#E8EDF0;--muted:#9AA7B1;--line:#2B3944;
+  --accent:#6AA2F5;--accent-ink:#0B1A2E;
+  --free:#17352A;--free-line:#4FBF86;--taken:#26313A;
+  --sel:#F2B01E;--sel-ink:#2A1D00;--danger:#F28B82;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;padding-block:20px 32px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.brand{font:700 20px var(--head);letter-spacing:-.01em}
+.brand span{color:var(--accent)}
+.status{font-size:13px;color:var(--muted);margin:0 0 18px}
+.btn{font:inherit;font-weight:600;border:1px solid transparent;border-radius:10px;padding:10px 18px;min-height:44px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 24px}
+.steps li{flex:1;font-size:12px;color:var(--muted);border-top:3px solid var(--line);padding-top:6px}
+.steps li.past{border-color:var(--accent)}
+.steps li.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+h1{font:700 26px/1.2 var(--head);text-wrap:balance;margin:0 0 6px;letter-spacing:-.01em}
+h1:focus{outline:none}
+.lead{color:var(--muted);margin:0 0 20px}
+.events{display:grid;gap:12px}
+.ev,.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ev{display:grid;gap:8px}
+.ev h2{font:600 18px var(--head);margin:0}
+.meta{color:var(--muted);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--free);border:1px solid var(--free-line);white-space:nowrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lot{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.lot-label{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.grid{display:grid;gap:6px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+.spot{aspect-ratio:3/4;min-width:0;padding:0;font:600 11px var(--body);font-variant-numeric:tabular-nums;
+  border:2px solid var(--free-line);border-bottom-color:transparent;border-radius:4px 4px 0 0;background:var(--free);color:var(--ink);cursor:pointer}
+.spot[disabled]{border-color:var(--line);border-bottom-color:transparent;color:transparent;cursor:not-allowed;
+  background:repeating-linear-gradient(135deg,var(--taken) 0 4px,transparent 4px 8px)}
+.spot[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.aisle{grid-column:1/-1;height:20px;display:flex;align-items:center}
+.aisle::before{content:"";flex:1;border-top:2px dashed var(--line)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px}
+.sw{display:inline-block;width:12px;height:14px;border-radius:2px;margin-right:6px;vertical-align:-2px;border:2px solid}
+.bar{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.field{display:grid;gap:4px;margin-bottom:14px}
+.field label{font-weight:600;font-size:14px}
+.field input,.field select{font:inherit;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.field input[aria-invalid="true"]{border-color:var(--danger)}
+.err{color:var(--danger);font-size:13px}
+.alert{border:1px solid var(--danger);color:var(--danger);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.code{font:700 32px var(--head);letter-spacing:.08em;text-align:center;padding:14px;border:2px dashed var(--accent);border-radius:12px;margin:12px 0;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.stack{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.list{display:grid;gap:12px}
+.foot{color:var(--muted);font-size:13px;margin-top:24px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.qchip{font:inherit;font-size:13px;padding:6px 12px;min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+#ai-out{white-space:pre-wrap;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stats b{font:700 20px var(--head);font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+var LKEY='mesto-zaranee-v2';
+var EVENTS=[
+ {id:'stadium',title:'Футбольный матч',venue:'Центральный стадион, Алматы',date:'2026-12-06',time:'19:00',base:2000},
+ {id:'arena',title:'Концерт на Алматы Арене',venue:'Алматы Арена',date:'2026-12-12',time:'20:00',base:3000},
+ {id:'expo',title:'Международная выставка',venue:'Атакент, Алматы',date:'2026-12-18',time:'10:00',base:1500}
+];
+var ZONES=[
+ {id:'A',name:'Зона A',rows:4,cols:10,mult:1,hint:'около 200 м до входа'},
+ {id:'B',name:'Зона B',rows:4,cols:10,mult:0.7,hint:'около 500 м до входа'},
+ {id:'C',name:'Зона C',rows:2,cols:8,mult:1.8,hint:'до 50 м, у главного входа'}
+];
+var STEPS=['Событие','Место','Данные','Готово'];
+var $app=document.getElementById('app');
+var S={view:'events',ev:null,zone:'A',spot:null,done:null,confirm:null,alert:'',busy:false,aiOut:'',aiQ:'',aiBusy:false};
+var G={mode:'connecting',db:null,me:null,canWrite:true,isAdmin:false,SLOTS:{},ALLB:{},loaded:false,stale:false,sample:null,dl:null};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pad(n){return n<10?'0'+n:''+n}
+function money(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸'}
+function when(ev){var d=new Date(ev.date+'T'+ev.time+':00');return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})+', '+ev.time}
+function evById(id){return EVENTS.filter(function(e){return e.id===id})[0]}
+function zoneOf(spot){return ZONES.filter(function(z){return z.id===spot.split('-')[0]})[0]}
+function price(ev,z){return Math.round(ev.base*z.mult/100)*100}
+function zoneTotal(z){return z.rows*z.cols}
+function isTaken(ev,spot){return !!G.SLOTS[ev.id+'_'+spot]}
+function freeIn(ev,z){var c=0;for(var n=1;n<=zoneTotal(z);n++){if(!isTaken(ev,z.id+'-'+n))c++}return c}
+function freeAll(ev){return ZONES.reduce(function(s,z){return s+freeIn(ev,z)},0)}
+function totalAll(){return ZONES.reduce(function(s,z){return s+zoneTotal(z)},0)}
+function evTitle(id){var e=evById(id);return e?e.title:id}
+
+/* ---------- local fallback (no shared database) ---------- */
+function saveLocal(){
+  try{localStorage.setItem(LKEY,JSON.stringify(G.ALLB.local))}catch(e){}
+  rebuildLocalSlots();
+}
+function rebuildLocalSlots(){
+  var m={},it=G.ALLB.local||{};
+  Object.keys(it).forEach(function(c){var b=it[c];m[b.eventId+'_'+b.spot]={uid:'local',code:c,eventId:b.eventId,spot:b.spot}});
+  G.SLOTS=m;
+}
+function startLocal(){
+  var it={};
+  try{var v=JSON.parse(localStorage.getItem(LKEY));if(v&&typeof v==='object'&&!Array.isArray(v))it=v}catch(e){}
+  G.mode='local';G.me='local';G.ALLB={local:it};G.isAdmin=true;G.canWrite=true;G.loaded=true;
+  rebuildLocalSlots();
+}
+
+/* ---------- data access ---------- */
+function allBookings(){
+  var a=[];
+  Object.keys(G.ALLB).forEach(function(u){var it=G.ALLB[u]||{};Object.keys(it).forEach(function(c){a.push(it[c])})});
+  a.sort(function(x,y){return (y.created||0)-(x.created||0)});
+  return a;
+}
+function myBookings(){
+  var it=G.ALLB[G.me]||{};
+  return Object.keys(it).map(function(c){return it[c]}).sort(function(x,y){return (y.created||0)-(x.created||0)});
+}
+function makeCode(){
+  var A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c,ex=allBookings();
+  do{c='MZ-';for(var i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)]}while(ex.some(function(b){return b.code===c}));
+  return c;
+}
+async function createBooking(b){
+  var key=b.eventId+'_'+b.spot;
+  if(G.mode==='local'){
+    if(G.SLOTS[key])return false;
+    G.ALLB.local[b.code]=b;saveLocal();return true;
+  }
+  var db=G.db,ref=db.doc('slots/'+key);
+  var lease=await ref.acquire({holder:G.me,ttlMs:5000});
+  if(!lease.acquired)return false;
+  var snap=await ref.get(),cur=snap.exists?snap.data():null;
+  if(cur&&cur.uid)return false;
+  await ref.set({eventId:b.eventId,spot:b.spot,uid:G.me,code:b.code,at:Date.now()});
+  try{
+    var items=Object.assign({},G.ALLB[G.me]||{});items[b.code]=b;
+    await db.doc('bookings/'+G.me).set({items:items});
+  }catch(e){try{await ref.delete()}catch(x){}throw e}
+  return true;
+}
+async function cancelBooking(code){
+  if(G.mode==='local'){delete G.ALLB.local[code];saveLocal();return}
+  var cur=G.ALLB[G.me]||{},b=cur[code];if(!b)return;
+  var items=Object.assign({},cur);delete items[code];
+  await G.db.doc('bookings/'+G.me).set({items:items});
+  var key=b.eventId+'_'+b.spot,s=G.SLOTS[key];
+  if(s&&s.uid===G.me){try{await G.db.doc('slots/'+key).delete()}catch(e){}}
+}
+
+/* ---------- views ---------- */
+function statusText(){
+  if(G.mode==='connecting')return 'Подключаюсь к общей базе…';
+  if(G.mode==='local')return 'Общая база не подключена: брони хранятся только на этом устройстве.';
+  if(G.canWrite===false)return 'Общая база подключена. У вас доступ только для просмотра, бронировать нельзя.';
+  return 'Общая база подключена'+(G.stale?', но данные могут быть устаревшими.':'. Занятость обновляется у всех сразу.');
+}
+function stepper(){
+  var idx=({events:0,map:1,form:2,done:3})[S.view];
+  if(idx===undefined)return '';
+  return '<ol class="steps" aria-label="Шаги бронирования">'+STEPS.map(function(s,i){
+    return '<li class="'+(i<idx?'past':i===idx?'on':'')+'"'+(i===idx?' aria-current="step"':'')+'>'+s+'</li>'}).join('')+'</ol>';
+}
+function viewEvents(){
+  return '<h1 tabindex="-1">На какое мероприятие едете?</h1>'+
+  '<p class="lead">Займите место заранее и не кружите у входа.</p><div class="events">'+
+  EVENTS.map(function(ev){
+    var minP=Math.min.apply(null,ZONES.map(function(z){return price(ev,z)}));
+    return '<article class="ev"><div class="row"><h2>'+esc(ev.title)+'</h2><span class="pill">свободно '+freeAll(ev)+'</span></div>'+
+    '<div class="meta">'+esc(when(ev))+' · '+esc(ev.venue)+'</div>'+
+    '<div class="row"><span>от '+money(minP)+'</span><button class="btn" data-act="pick-event" data-id="'+ev.id+'">Выбрать место</button></div></article>'}).join('')+
+  '</div><p class="foot">Мероприятия, цены и схема парковки в этом прототипе придуманы для примера.</p>';
+}
+function viewMap(){
+  var ev=S.ev,z=ZONES.filter(function(x){return x.id===S.zone})[0];
+  var tabs=ZONES.map(function(x){
+    return '<button class="tab" role="tab" aria-selected="'+(x.id===S.zone)+'" data-act="zone" data-id="'+x.id+'">'+x.name+' · '+freeIn(ev,x)+'</button>'}).join('');
+  var cells='';
+  for(var r=0;r<z.rows;r++){
+    for(var c=0;c<z.cols;c++){
+      var n=r*z.cols+c+1,id=z.id+'-'+n,t=isTaken(ev,id),sel=S.spot===id;
+      cells+='<button class="spot" data-act="spot" data-id="'+id+'" aria-pressed="'+sel+'"'+(t?' disabled':'')+
+        ' aria-label="Место '+id+', '+(t?'занято':'свободно')+'">'+n+'</button>';
+    }
+    if(z.rows>2&&r===z.rows/2-1)cells+='<div class="aisle" aria-hidden="true"></div>';
+  }
+  var sp=S.spot?zoneOf(S.spot):null;
+  var info=!G.canWrite?'Бронировать нельзя: у вас доступ только для просмотра':(S.spot?'Место <b>'+S.spot+'</b> · '+money(price(ev,sp)):'Выберите свободное место');
+  return '<h1 tabindex="-1">Выберите место</h1><p class="lead">'+esc(ev.title)+' · '+esc(when(ev))+'</p>'+
+  (S.alert?'<div class="alert" role="alert">'+esc(S.alert)+'</div>':'')+
+  '<div class="tabs" role="tablist">'+tabs+'</div>'+
+  '<div class="lot"><div class="lot-label"><span>Въезд</span><span>'+esc(z.name)+' · '+esc(z.hint)+' · '+money(price(ev,z))+'</span></div>'+
+  '<div class="grid" style="--cols:'+z.cols+'">'+cells+'</div>'+
+  '<div class="legend"><span><i class="sw" style="background:var(--free);border-color:var(--free-line)"></i>свободно</span>'+
+  '<span><i class="sw" style="background:var(--sel);border-color:var(--sel)"></i>ваше</span>'+
+  '<span><i class="sw" style="background:var(--taken);border-color:var(--line)"></i>занято</span></div></div>'+
+  '<div class="bar"><div>'+info+'</div>'+
+  '<div class="row" style="gap:8px"><button class="btn ghost" data-act="to-events">Другое событие</button>'+
+  '<button class="btn" data-act="to-form"'+(S.spot&&G.canWrite?'':' disabled')+'>Продолжить</button></div></div>';
+}
+function viewForm(){
+  var ev=S.ev,z=zoneOf(S.spot),d=new Date(ev.date+'T'+ev.time+':00');
+  var opts=[120,90,60,30].map(function(m){var a=new Date(d.getTime()-m*60000);var t=pad(a.getHours())+':'+pad(a.getMinutes());
+    return '<option value="'+t+'"'+(m===60?' selected':'')+'>К '+t+'</option>'}).join('');
+  return '<h1 tabindex="-1">Данные водителя</h1><p class="lead">Нужны, чтобы охрана нашла вашу бронь на въезде.</p>'+
+  '<div class="alert" id="form-alert" role="alert" hidden></div>'+
+  '<div class="card" style="margin-bottom:16px"><dl><dt>Событие</dt><dd>'+esc(ev.title)+'</dd><dt>Когда</dt><dd>'+esc(when(ev))+'</dd>'+
+  '<dt>Место</dt><dd>'+S.spot+' ('+esc(z.name)+')</dd><dt>Стоимость</dt><dd>'+money(price(ev,z))+'</dd></dl></div>'+
+  '<form id="bform" novalidate>'+
+  '<div class="field"><label for="f-name">Имя</label><input id="f-name" autocomplete="name" placeholder="Айдар"><div class="err" id="e-name"></div></div>'+
+  '<div class="field"><label for="f-phone">Телефон</label><input id="f-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 700 000 00 00"><div class="err" id="e-phone"></div></div>'+
+  '<div class="field"><label for="f-plate">Госномер автомобиля</label><input id="f-plate" autocapitalize="characters" autocomplete="off" placeholder="123 ABC 02"><div class="err" id="e-plate"></div></div>'+
+  '<div class="field"><label for="f-arr">Время приезда</label><select id="f-arr">'+opts+'</select></div>'+
+  '<div class="stack"><button type="button" class="btn ghost" data-act="to-map">Назад к схеме</button><button type="submit" class="btn" id="f-submit">Забронировать место</button></div></form>'+
+  '<p class="foot">Оплата в этом прототипе не подключена: сейчас вы только бронируете место.</p>';
+}
+function details(b){
+  return '<dl><dt>Событие</dt><dd>'+esc(evTitle(b.eventId))+'</dd><dt>Когда</dt><dd>'+esc(evById(b.eventId)?when(evById(b.eventId)):'')+'</dd><dt>Место</dt><dd>'+esc(b.spot)+'</dd>'+
+  '<dt>Приезд</dt><dd>к '+esc(b.arrival)+'</dd><dt>Автомобиль</dt><dd>'+esc(b.plate)+'</dd><dt>Стоимость</dt><dd>'+money(Number(b.price)||0)+'</dd></dl>';
+}
+function cancelBlock(b){
+  if(S.confirm===b.code)return '<div class="stack"><button class="btn danger" data-act="cancel-yes" data-code="'+esc(b.code)+'">Да, отменить бронь</button><button class="btn ghost" data-act="cancel-no">Оставить</button></div>';
+  return '<div class="stack"><button class="btn ghost" data-act="cancel" data-code="'+esc(b.code)+'">Отменить бронь</button></div>';
+}
+function viewDone(){
+  var b=S.done;
+  return '<h1 tabindex="-1">Место за вами</h1><p class="lead">Покажите код охране на въезде.</p>'+
+  '<div class="card"><div class="code" id="code">'+esc(b.code)+'</div>'+details(b)+
+  '<div class="stack"><button class="btn" data-act="copy">Скопировать код</button></div>'+cancelBlock(b)+'</div>'+
+  '<div class="stack"><button class="btn ghost" data-act="my">Мои брони</button><button class="btn ghost" data-act="to-events">Забронировать ещё</button></div>';
+}
+function viewMy(){
+  var list=myBookings();
+  return '<h1 tabindex="-1">Мои брони</h1><p class="lead">Брони, сделанные с вашего аккаунта.</p>'+
+  (S.alert?'<div class="alert" role="alert">'+esc(S.alert)+'</div>':'')+
+  (list.length?'<div class="list">'+list.map(function(b){
+    return '<div class="card"><div class="code" style="font-size:24px;margin-top:0">'+esc(b.code)+'</div>'+details(b)+cancelBlock(b)+'</div>'}).join('')+'</div>'
+  :'<div class="card">Броней пока нет. Выберите мероприятие и займите место.</div>')+
+  '<div class="stack"><button class="btn" data-act="to-events">Забронировать место</button></div>';
+}
+var QS=['Свободно ли место A-12 на футбольный матч?','Какие места в зоне C свободны на концерт?','Сколько мест осталось на выставку?'];
+function viewAsk(){
+  if(!G.sample)return '<h1 tabindex="-1">Спросить ИИ</h1><div class="card">ИИ-помощник недоступен в этом окне. Схема на странице бронирования показывает то же самое.</div>';
+  return '<h1 tabindex="-1">Спросить ИИ</h1><p class="lead">Спросите, занято ли место или где ещё свободно. Ответ строится по текущей схеме парковки.</p>'+
+  '<div class="chips">'+QS.map(function(q){return '<button type="button" class="qchip" data-act="chip" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('')+'</div>'+
+  '<form id="aform"><div class="field"><label for="ai-q">Ваш вопрос</label><input id="ai-q" autocomplete="off" placeholder="Например: занято ли B-7 на концерт?"></div>'+
+  '<button type="submit" class="btn" id="ai-go">Спросить</button></form>'+
+  '<div class="card" id="ai-card" style="margin-top:16px" hidden><div id="ai-out" role="status" aria-live="polite"></div></div>'+
+  '<p class="foot">Запрос уходит в Claude и расходует ваш лимит. При первом вопросе страница попросит разрешение.</p>';
+}
+function viewAdmin(){
+  if(!G.isAdmin)return '<h1 tabindex="-1">Организатор</h1><div class="card">Этот раздел доступен владельцу страницы и редакторам.</div>';
+  var list=allBookings(),tot=totalAll();
+  var stats=EVENTS.map(function(ev){return '<div class="card"><div class="meta">'+esc(ev.title)+'</div><b>занято '+(tot-freeAll(ev))+' из '+tot+'</b></div>'}).join('');
+  var rows=list.map(function(b){
+    return '<tr><td>'+esc(b.code)+'</td><td>'+esc(evTitle(b.eventId))+'</td><td>'+esc(b.spot)+'</td><td>'+esc(b.name)+'</td><td>'+esc(b.phone)+'</td><td>'+esc(b.plate)+'</td><td>'+esc(b.arrival)+'</td></tr>'}).join('');
+  return '<h1 tabindex="-1">Организатор</h1><p class="lead">Все брони и занятость мест. Выгрузка открывается в Excel.</p>'+
+  '<div class="alert" id="admin-alert" role="alert" hidden></div>'+
+  '<div class="stats">'+stats+'</div>'+
+  '<div class="stack" style="margin:0 0 16px"><button class="btn" data-act="export">Скачать Excel</button></div>'+
+  (list.length?'<div class="tablewrap"><table><thead><tr><th>Код</th><th>Событие</th><th>Место</th><th>Имя</th><th>Телефон</th><th>Госномер</th><th>Приезд</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  :'<div class="card">Броней пока нет.</div>');
+}
+
+function render(focusSel,keep){
+  var ae=document.activeElement,restore=null;
+  if(keep&&!focusSel&&ae&&ae.dataset&&ae.dataset.act&&$app.contains(ae)){
+    restore='[data-act="'+ae.dataset.act+'"]'+(ae.dataset.id?'[data-id="'+ae.dataset.id+'"]':'');
+  }
+  var body={events:viewEvents,map:viewMap,form:viewForm,done:viewDone,my:viewMy,ask:viewAsk,admin:viewAdmin}[S.view]();
+  $app.innerHTML='<div class="top"><div class="brand">Место<span>заранее</span></div><nav class="nav" aria-label="Разделы">'+
+    (G.sample?'<button class="btn ghost" data-act="ask">Спросить ИИ</button>':'')+
+    (G.isAdmin&&G.mode!=='connecting'?'<button class="btn ghost" data-act="admin">Организатор</button>':'')+
+    '<button class="btn ghost" data-act="my">Мои брони'+(myBookings().length?' ('+myBookings().length+')':'')+'</button></nav></div>'+
+    '<p class="status">'+esc(statusText())+'</p>'+stepper()+body;
+  var sel=focusSel||restore;
+  if(sel){var f=$app.querySelector(sel);if(f&&!f.disabled)f.focus({preventScroll:true})}
+  if(!keep){window.scrollTo(0,0);var h=$app.querySelector('h1');if(h)h.focus({preventScroll:true})}
+  if(S.view==='ask'&&G.sample){
+    var q=document.getElementById('ai-q'),o=document.getElementById('ai-out'),c=document.getElementById('ai-card');
+    if(q)q.value=S.aiQ;
+    if(o&&S.aiOut){o.textContent=S.aiOut;c.hidden=false}
+  }
+}
+function go(view,alertMsg){S.view=view;S.alert=alertMsg||'';S.confirm=null;render()}
+function refresh(){if(S.view==='form'||S.view==='ask')return;render(null,true)}
+
+/* ---------- AI ---------- */
+function stateText(){
+  return EVENTS.map(function(ev){
+    var head='Событие «'+ev.title+'» (код '+ev.id+'), '+when(ev)+', '+ev.venue+'.';
+    var zs=ZONES.map(function(z){
+      var t=[];for(var n=1;n<=zoneTotal(z);n++){if(isTaken(ev,z.id+'-'+n))t.push(z.id+'-'+n)}
+      return '  '+z.name+': места '+z.id+'-1…'+z.id+'-'+zoneTotal(z)+', '+z.hint+', '+price(ev,z)+' ₸. Свободно '+freeIn(ev,z)+' из '+zoneTotal(z)+'. Занятые места: '+(t.join(', ')||'нет')+'.';
+    }).join('\n');
+    return head+'\n'+zs;
+  }).join('\n\n');
+}
+function aiPrompt(q){
+  return 'Ты помощник парковки при мероприятиях. Отвечай по-русски, одним-тремя короткими предложениями. '+
+  'Опирайся только на данные ниже: место свободно, если его нет в списке занятых мест своей зоны. '+
+  'Если вопрос про место, а событие не названо, ответь по каждому событию. Если места или события нет в данных, так и скажи. '+
+  'Бронировать ты не можешь: предлагай выбрать место на схеме.\n\nДАННЫЕ:\n'+stateText()+'\n\nВОПРОС ВОДИТЕЛЯ: '+q;
+}
+async function ask(q){
+  var out=document.getElementById('ai-out'),card=document.getElementById('ai-card'),btn=document.getElementById('ai-go');
+  S.aiQ=q;S.aiBusy=true;card.hidden=false;out.textContent='Думаю…';btn.disabled=true;
+  try{
+    var r=await G.sample(aiPrompt(q),{modelTier:'quick',cache:false,onText:function(u){S.aiOut=u.text;if(out.isConnected)out.textContent=u.text}});
+    S.aiOut=r.text;
+  }catch(e){
+    var c=e&&e.code;
+    S.aiOut=c==='not_granted'?'Вы не разрешили странице обращаться к Claude, поэтому ответа нет.':
+      c==='rate_limited'?'Слишком много запросов. Попробуйте чуть позже.':
+      'Не удалось получить ответ. Попробуйте ещё раз.';
+  }
+  S.aiBusy=false;
+  if(out.isConnected){out.textContent=S.aiOut;btn.disabled=false}
+}
+
+/* ---------- Excel export ---------- */
+async function exportData(btn){
+  var al=document.getElementById('admin-alert');
+  var say=function(m){al.textContent=m;al.hidden=false};
+  al.hidden=true;
+  if(!G.dl){say('Скачивание недоступно в этом окне.');return}
+  var bk=allBookings();
+  var H1=['Код','Событие','Дата','Место','Зона','Имя','Телефон','Госномер','Приезд к','Цена, ₸','Создана'];
+  var r1=bk.map(function(b){var ev=evById(b.eventId),z=zoneOf(b.spot);
+    return [b.code,evTitle(b.eventId),ev?ev.date+' '+ev.time:'',b.spot,z?z.name:'',b.name,b.phone,b.plate,b.arrival,Number(b.price)||0,b.created?new Date(b.created).toLocaleString('ru-RU'):''];});
+  var H2=['Событие','Зона','Место','Статус','Код брони'];
+  var r2=[];
+  EVENTS.forEach(function(ev){ZONES.forEach(function(z){for(var n=1;n<=zoneTotal(z);n++){
+    var id=z.id+'-'+n,s=G.SLOTS[ev.id+'_'+id];
+    r2.push([ev.title,z.name,id,s?'Занято':'Свободно',s?s.code:'']);}})});
+  try{
+    if(window.XLSX){
+      var wb=XLSX.utils.book_new();
+      var w1=XLSX.utils.aoa_to_sheet([H1].concat(r1));w1['!cols']=[10,26,18,8,10,18,18,14,10,10,20].map(function(w){return {wch:w}});
+      var w2=XLSX.utils.aoa_to_sheet([H2].concat(r2));w2['!cols']=[26,10,8,10,10].map(function(w){return {wch:w}});
+      XLSX.utils.book_append_sheet(wb,w1,'Брони');XLSX.utils.book_append_sheet(wb,w2,'Места');
+      await G.dl.save({filename:'parking-bookings.xlsx',data:XLSX.write(wb,{bookType:'xlsx',type:'array'})});
+    }else{
+      var q=function(v){return '"'+String(v).replace(/"/g,'""')+'"'};
+      var csv='﻿'+[H1].concat(r1).map(function(r){return r.map(q).join(',')}).join('\n');
+      await G.dl.save({filename:'parking-bookings.csv',data:csv});
+    }
+  }catch(e){if(!e||e.code!=='declined')say('Не удалось сохранить файл. Попробуйте ещё раз.')}
+}
+
+/* ---------- events ---------- */
+$app.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t)return;
+  var a=t.dataset.act,id=t.dataset.id;
+  if(a==='pick-event'){S.ev=evById(id);S.zone='A';S.spot=null;go('map')}
+  else if(a==='zone'){S.zone=id;render(null,true)}
+  else if(a==='spot'){S.spot=S.spot===id?null:id;S.alert='';render(null,true)}
+  else if(a==='to-form'){if(S.spot&&G.canWrite)go('form')}
+  else if(a==='to-map')go('map');
+  else if(a==='to-events'){S.spot=null;go('events')}
+  else if(a==='my')go('my');
+  else if(a==='ask')go('ask');
+  else if(a==='admin')go('admin');
+  else if(a==='export')exportData(t);
+  else if(a==='chip'){var i=document.getElementById('ai-q');i.value=t.dataset.q;i.focus()}
+  else if(a==='cancel'){S.confirm=t.dataset.code;render('[data-act="cancel-yes"]',true)}
+  else if(a==='cancel-no'){S.confirm=null;render(null,true)}
+  else if(a==='cancel-yes'){doCancel(t.dataset.code)}
+  else if(a==='copy'){
+    var code=S.done.code;
+    var fallback=function(){try{var r=document.createRange();r.selectNodeContents(document.getElementById('code'));var s=getSelection();s.removeAllRanges();s.addRange(r);t.textContent='Код выделен, скопируйте'}catch(x){}};
+    try{navigator.clipboard.writeText(code).then(function(){t.textContent='Скопировано'},fallback)}catch(x){fallback()}
+  }
+});
+async function doCancel(code){
+  var msg='';
+  try{await cancelBooking(code)}catch(x){msg='Не удалось отменить бронь. Попробуйте ещё раз.'}
+  S.done=null;S.spot=null;go('my',msg);
+}
+function setErr(id,msg){
+  var i=document.getElementById('f-'+id),e=document.getElementById('e-'+id);
+  e.textContent=msg;if(msg)i.setAttribute('aria-invalid','true');else i.removeAttribute('aria-invalid');
+  return !!msg;
+}
+$app.addEventListener('submit',async function(e){
+  e.preventDefault();
+  if(e.target.id==='aform'){
+    var q=document.getElementById('ai-q').value.trim();
+    if(q&&G.sample&&!S.aiBusy)ask(q);
+    return;
+  }
+  if(S.busy)return;
+  var fa=document.getElementById('form-alert');fa.hidden=true;
+  var name=document.getElementById('f-name').value.trim();
+  var phone=document.getElementById('f-phone').value.trim();
+  var plate=document.getElementById('f-plate').value.replace(/\s+/g,'').toUpperCase();
+  var bad=[];
+  if(setErr('name',name.length<2?'Укажите имя.':''))bad.push('f-name');
+  if(setErr('phone',phone.replace(/\D/g,'').length<10?'Введите номер полностью, например +7 700 000 00 00.':''))bad.push('f-phone');
+  if(setErr('plate',/^[0-9A-ZА-Я]{5,10}$/.test(plate)?'':'Введите госномер, например 123ABC02.'))bad.push('f-plate');
+  if(bad.length){document.getElementById(bad[0]).focus();return}
+  if(G.mode==='connecting'){fa.textContent='Подключаюсь к общей базе. Подождите несколько секунд и нажмите ещё раз.';fa.hidden=false;return}
+  var b={code:makeCode(),eventId:S.ev.id,spot:S.spot,name:name,phone:phone,plate:plate,
+    arrival:document.getElementById('f-arr').value,price:price(S.ev,zoneOf(S.spot)),created:Date.now()};
+  var btn=document.getElementById('f-submit');
+  S.busy=true;btn.disabled=true;btn.textContent='Бронирую…';
+  var ok=false,failed=false;
+  try{ok=await createBooking(b)}catch(x){failed=true}
+  S.busy=false;
+  if(failed){btn.disabled=false;btn.textContent='Забронировать место';fa.textContent='Не удалось сохранить бронь. Проверьте соединение и попробуйте ещё раз.';fa.hidden=false;return}
+  if(!ok){S.spot=null;go('map','Это место только что заняли. Выберите другое.');return}
+  S.done=b;S.spot=null;go('done');
+});
+
+/* ---------- start ---------- */
+function use(n){
+  try{var c=window.claude;if(c&&c.use)return Promise.resolve(c.use(n)).catch(function(){return null})}catch(e){}
+  return Promise.resolve(null);
+}
+async function init(){
+  var r=await Promise.all([use('db'),use('user'),use('sample'),use('downloads')]);
+  var db=r[0],user=r[1];G.sample=r[2];G.dl=r[3];
+  var me=null;
+  try{if(user)me=await user.id()}catch(e){}
+  if(!db||!me){startLocal();render();return}
+  try{var cw=await user.can('data.write');G.canWrite=cw!==false}catch(e){}
+  try{G.isAdmin=!!(await user.canEdit())}catch(e){}
+  G.db=db;G.me=me;G.mode='shared';
+  var timer=setTimeout(function(){if(!G.loaded){G.stale=true;refresh()}},10000);
+  var seen={slots:false,bookings:false};
+  function first(k){seen[k]=true;if(seen.slots&&seen.bookings){G.loaded=true;G.stale=false;clearTimeout(timer)}}
+  function fail(){G.stale=true;refresh()}
+  db.collection('slots').onSnapshot(function(s){
+    var m={};s.docs.forEach(function(d){var v=d.data()||{};if(v.uid)m[d.id]=v});
+    G.SLOTS=m;first('slots');refresh();
+  },fail);
+  db.collection('bookings').onSnapshot(function(s){
+    var m={};s.docs.forEach(function(d){var v=d.data()||{};m[d.id]=v.items||{}});
+    G.ALLB=m;first('bookings');refresh();
+  },fail);
+  render(null,true);
+}
+render();
+init().catch(function(){if(G.mode==='connecting'){startLocal();render()}});
+})();
+</script>
+
+</body></html>
